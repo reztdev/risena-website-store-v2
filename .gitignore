@@ -1,0 +1,12 @@
+backend/.env
+backend/backup/
+__pycache__/
+*.pyc
+.venv/
+backend/pesanan.db
+backend/.secret
+.lock
+.jobs.lock
+.catalog.lock
+backend/.*.lock
+dist/
