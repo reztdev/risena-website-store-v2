@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan{% endblock %}
+{% block body %}
+<h1>Pengaturan</h1>
+<div class="card" style="margin:14px 0">
+  <h2 style="margin-top:0">Checklist SEO (agar mudah ditemukan di Google)</h2>
+  {% for ok, judul, saran in checks %}<div class="row" style="gap:10px"><span class="tag {{ 'ok' if ok else 'bad' }}" style="flex:none;font-size:11px;padding:2px 8px;background:{{ '#e6f2e6' if ok else '#fbe9e7' }};color:{{ '#2e7d32' if ok else '#b3261e' }}">{{ 'Siap' if ok else 'Belum' }}</span><div>{{ judul }}{% if not ok %}<div class="muted">{{ saran }}</div>{% endif %}</div></div>{% endfor %}
+  <p class="muted" style="margin:12px 0 0">Lihat hasilnya: <a href="/sitemap.xml" target="_blank">sitemap.xml</a> · <a href="/robots.txt" target="_blank">robots.txt</a></p>
+</div>
+<form class="card form" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>Nama toko <span class="muted">(tampil di logo, footer, judul tab, dan pesan WhatsApp)</span><input name="nama_toko" value="{{ d.nama_toko or 'Batikku' }}" maxlength="30" required></label>
+  <label>Nomor WhatsApp toko <span class="muted">(awali 62, contoh 6281234567890)</span><input name="wa" value="{{ d.wa }}" inputmode="numeric" required></label>
+  <h2>Pengiriman &amp; catatan produk</h2>
+  <label class="chk"><input type="checkbox" name="gratis_ongkir" {{ 'checked' if d.gratis_ongkir }}> Harga sudah termasuk ongkir (tampilkan "Gratis ongkir")</label>
+  <label>Keterangan ongkir <span class="muted">(opsional; kosong = teks bawaan)</span><textarea name="ongkir_info" rows="2" maxlength="300" placeholder="Harga sudah termasuk ongkir ke seluruh Indonesia. Wilayah tertentu bisa dikenai tambahan; kami infokan lewat WhatsApp sebelum Anda membayar.">{{ d.ongkir_info or '' }}</textarea></label>
+  <label>Catatan motif kain <span class="muted">(tampil di halaman produk dan keranjang; kosong = teks bawaan)</span><textarea name="catatan_motif" rows="2" maxlength="300" placeholder="Motif kain dipilihkan acak sesuai ketersediaan karena dibuat dari kain perca/batik lembaran, jadi bisa berbeda dari foto. Setiap produk unik.">{{ d.catatan_motif or '' }}</textarea></label>
+  <h2>SEO &amp; Google</h2>
+  <label>URL situs <span class="muted">(alamat toko online, contoh https://namatoko.com)</span><input name="url" value="{{ d.url or '' }}" placeholder="https://namatoko.com" inputmode="url"></label>
+  <label>Deskripsi toko <span class="muted">(muncul di hasil Google, ideal 70–160 huruf)</span><textarea name="deskripsi_toko" rows="2" maxlength="300">{{ d.deskripsi_toko or '' }}</textarea></label>
+  <label>Kode verifikasi Google Search Console <span class="muted">(tempel kode atau seluruh tag meta)</span><input name="gsc" value="{{ d.gsc or '' }}" placeholder="abc123XYZ..."></label>
+  <h2>Banner Beranda</h2>
+  <p class="muted">Kosongkan slogan, judul, dan foto untuk menghilangkan banner. Foto banner disarankan landscape (16:9).</p>
+  {% for b in slots %}
+  <fieldset>
+    <legend>Banner {{ loop.index }}</legend>
+    <label>Slogan kecil<input name="atas_{{ loop.index0 }}" value="{{ b.atas }}"></label>
+    <label>Judul besar<input name="judul_{{ loop.index0 }}" value="{{ b.judul }}"></label>
+    <input type="hidden" name="foto_lama_{{ loop.index0 }}" value="{{ b.foto }}">
+    <div class="preview wide" id="pb{{ loop.index0 }}" {% if b.foto %}style="background-image:url('/{{ b.foto }}')"{% endif %}>{% if not b.foto %}Belum ada foto{% endif %}</div>
+    <input type="file" name="foto_{{ loop.index0 }}" accept="image/png,image/jpeg,image/webp" data-preview="pb{{ loop.index0 }}">
+    {% if b.foto %}<label class="chk"><input type="checkbox" name="hapus_{{ loop.index0 }}"> Hapus foto banner ini</label>{% endif %}
+  </fieldset>
+  {% endfor %}
+  <div class="end"><button class="btn">Simpan Pengaturan</button></div>
+</form>
+{% endblock %}
