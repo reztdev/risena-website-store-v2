@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Produk{% endblock %}
+{% block body %}
+{% if not ops.scheduler_ok %}<div class="flash err"><b>Penjadwal tidak berjalan.</b> Kedaluwarsa pesanan dan backup otomatis belum aktif{% if not ops.scheduler_enabled %} (ENABLE_SCHEDULER=0){% endif %}. Jalankan <code>python app.py jobs</code> lewat cron, atau aktifkan penjadwal.</div>{% endif %}
+{% if not ops.backup_ok %}<div class="flash err"><b>Backup database belum sehat.</b> Backup terakhir: {{ ops.last_backup or 'belum pernah' }}. Jalankan <code>python app.py backup</code> dan periksa folder backend/backup.</div>{% endif %}
+{% if default_pw %}<div class="flash err">Password masih bawaan (admin123). Ganti lewat file <b>backend/.env</b> sebelum dipakai publik.</div>{% endif %}
+<div class="bar">
+  <div><h1>Produk</h1><p class="muted">{{ produk|length }} produk</p></div>
+  <div class="bar-r"><input id="cari" type="search" placeholder="Cari produk…"><a class="btn" href="{{ url_for('produk_baru') }}">+ Produk Baru</a></div>
+</div>
+<div class="ctl" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><span class="muted"><b>{{ lengkap }}</b> dari {{ produk|length }} produk lengkap (foto min. 3, deskripsi, ukuran, berat)</span>
+  <button class="btn sm o chipf on" data-flt="semua" type="button">Semua</button><button class="btn sm o chipf" data-flt="kurang" type="button">Belum lengkap</button></div>
+<div class="list" id="list">
+{% for p in produk %}
+  <div class="row {{ '' if p.aktif is not defined or p.aktif else 'off' }}" data-nama="{{ p.nama|lower }} {{ p.kategori|lower }}" data-lengkap="{{ '0' if kurang[p.id] else '1' }}">
+    <div class="thumb" {% if p.foto %}style="background-image:url('/{{ p.foto }}')"{% endif %}>{% if not p.foto %}Tanpa foto{% endif %}</div>
+    <div class="info">
+      <b>{{ p.nama }}</b>
+      {% if kurang[p.id] %}<span class="pill warn">Kurang: {{ kurang[p.id]|join(', ') }}</span>{% else %}<span class="pill okp">Lengkap</span>{% endif %}
+      <span class="muted">{{ p.kategori }} · {{ p.harga|rupiah }}{% if p.harga_coret %} <s>{{ p.harga_coret|rupiah }}</s>{% endif %}{% if p.tag %} · {{ TAGS[p.tag] }}{% endif %}{% if p.get('stok') is not none %} · Stok {{ p.stok }}{% endif %}</span>
+      {% if p.get('stok') == 0 %}<span class="pill">Stok habis</span>{% endif %}
+      {% if p.aktif is defined and not p.aktif %}<span class="pill">Disembunyikan</span>{% endif %}
+    </div>
+    <div class="acts">
+      <a class="btn sm o" href="{{ url_for('produk_edit', pid=p.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('produk_toggle', pid=p.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn sm o">{{ 'Tampilkan' if p.aktif is defined and not p.aktif else 'Sembunyikan' }}</button></form>
+      <form method="post" action="{{ url_for('produk_hapus', pid=p.id) }}" data-confirm="Hapus produk “{{ p.nama }}”? Tindakan ini tidak bisa dibatalkan."><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn sm danger">Hapus</button></form>
+    </div>
+  </div>
+{% else %}
+  <p class="muted" style="padding:40px 0;text-align:center">Belum ada produk. Klik “+ Produk Baru”.</p>
+{% endfor %}
+</div>
+{% endblock %}

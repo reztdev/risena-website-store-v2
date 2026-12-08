@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Log Aktivitas{% endblock %}
+{% block body %}
+<h1>Log Aktivitas</h1>
+<p class="muted">200 catatan terakhir: login, perubahan produk, pengaturan, dan status pesanan.</p>
+<div class="list" style="margin-top:14px">
+{% for r in rows %}
+  <div class="row" style="gap:10px;align-items:baseline"><span class="muted" style="width:130px;flex:none">{{ r.ts|lokal }}</span><b style="width:170px;flex:none">{{ r.action }}</b><span class="muted" style="flex:1;min-width:140px">{{ r.detail }}</span><span class="muted">{{ r.admin }}</span></div>
+{% else %}<p class="muted" style="padding:30px 0">Belum ada catatan.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Produk Baru' if baru else 'Edit Produk' }}{% endblock %}
+{% block body %}
+<a class="muted back" href="{{ url_for('dashboard') }}">← Kembali</a>
+<h1>{{ 'Produk Baru' if baru else 'Edit Produk' }}</h1>
+<form class="card form" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="grid2">
+    <label>Nama produk<input name="nama" value="{{ p.nama }}" required></label>
+    <label>Kategori<input name="kategori" value="{{ p.kategori }}" list="kat" placeholder="Tas / Dompet / Souvenir" required>
+      <datalist id="kat">{% for k in kategori %}<option value="{{ k }}">{% endfor %}</datalist></label>
+    <label>Harga (Rp)<input name="harga" inputmode="numeric" value="{{ p.harga }}" placeholder="89000" required></label>
+    <div class="calc" style="grid-column:1/-1;margin-top:10px;padding:10px 12px;border:1px dashed var(--line)"><span class="muted">Kalkulator harga jual (ongkir ikut harga):</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><input id="hb" inputmode="numeric" placeholder="Harga barang" style="width:130px;margin:0"> + <input id="og" inputmode="numeric" placeholder="Ongkir" style="width:110px;margin:0"> = <b id="hj">Rp 0</b> <button type="button" class="btn o sm" id="hjbtn">Pakai sebagai harga</button></div></div>
+    <label>Harga coret (Rp) <span class="muted">(opsional)</span><input name="harga_coret" inputmode="numeric" value="{{ p.harga_coret or '' }}" placeholder="105000"></label>
+    <label>Label diskon <span class="muted">(kosong = otomatis, misal -15%)</span><input name="label_diskon" maxlength="20" value="{{ p.label_diskon or '' }}" placeholder="Promo Gajian"></label>
+    <input type="hidden" name="stok_orig" value="{{ p.get('stok') if p.get('stok') is not none else '' }}">
+    <label>Stok <span class="muted">(kosong = tidak dihitung)</span><input name="stok" inputmode="numeric" value="{{ p.get('stok') if p.get('stok') is not none else '' }}"></label>
+    <label>Jumlah terjual<input name="terjual" inputmode="numeric" value="{{ p.terjual }}"></label>
+    <label>Label produk<select name="tag">{% for k, v in TAGS.items() %}<option value="{{ k }}" {{ 'selected' if p.tag == k }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Ikon (jika belum ada foto)<select name="ikon">{% for k, v in ICONS.items() %}<option value="{{ k }}" {{ 'selected' if p.ikon == k }}>{{ v }}</option>{% endfor %}</select></label>
+  </div>
+  <label>Link Shopee <span class="muted">(opsional; kosong = tombol "Beli di Shopee" tidak tampil)</span><input name="shopee" value="{{ p.shopee or '' }}" placeholder="https://shopee.co.id/..."></label>
+  <details class="tips"><summary>Panduan foto dan deskripsi yang membuat produk laku</summary><div class="in">
+    <b>Foto</b> (3 sampai 6): 1) tampak depan di latar polos, 2) tampak belakang, 3) detail jahitan/resleting, 4) ukuran (di samping benda yang dikenal atau dipegang), 5) isi/bagian dalam, 6) saat dipakai.
+    Gunakan cahaya alami dari jendela, hindari blitz, fokus tajam, rasio 1:1 atau 4:5, minimal 800px. Isi kolom "Deskripsi foto" singkat, misalnya <i>tote bag batik biru tampak depan</i>.<br>
+    <b>Deskripsi</b>: kalimat pembuka (apa dan untuk siapa), bahan, kegunaan, perawatan, dan catatan bahwa motif acak karena dibuat dari kain perca.
+    <b>Spesifikasi</b>: wajib ada <i>Ukuran</i> dan <i>Berat</i> (pakai angka dan tanda ±).
+  </div></details>
+  <div class="galed" id="galed" data-csrf="{{ csrf_token() }}" data-min="3" data-max="6" data-url="{{ url_for('upload') }}">
+    <div class="lbl-t">Foto produk <span class="muted">(3 sampai 6 foto; foto pertama jadi sampul. Boleh dikosongkan semua)</span></div>
+    <div class="gl" id="gl">
+    {% for g in gal %}
+      <div class="gi" data-path="{{ g }}"><span class="gimg" style="background-image:url('/{{ g }}')"></span><span class="gtag">Sampul</span>
+        <div class="gb"><button type="button" data-gm="-1" aria-label="Geser ke kiri">◀</button><button type="button" data-gm="1" aria-label="Geser ke kanan">▶</button><button type="button" data-gx aria-label="Hapus foto">✕</button></div>
+        <input type="hidden" name="galeri" value="{{ g }}">
+        <input class="galt" name="galeri_alt" maxlength="140" placeholder="Deskripsi foto (untuk Google)" value="{{ gal_alt[loop.index0] if gal_alt and loop.index0 < gal_alt|length else '' }}"><div class="gw"></div></div>
+    {% endfor %}
+    </div>
+    <label class="btn o sm addph" id="addph"><input type="file" id="gfile" accept="image/png,image/jpeg,image/webp" multiple hidden>+ Tambah foto</label>
+    <span class="muted" id="gcount"></span>
+  </div>
+  <label>Deskripsi<textarea name="deskripsi" rows="4">{{ p.deskripsi }}</textarea></label>
+  <div class="ftools"><button type="button" class="btn o sm" data-fill="deskripsi">Isi kerangka deskripsi</button> <span class="muted" id="dcount"></span></div>
+  <label>Spesifikasi <span class="muted">(satu baris satu item, format Nama: Isi)</span>
+    <textarea name="spesifikasi" rows="5" placeholder="Ukuran: 38 x 35 x 10 cm&#10;Bahan: Kanvas + batik cap&#10;Berat: 300 g">{{ p.spesifikasi|join('\n') }}</textarea></label>
+  <div class="ftools"><button type="button" class="btn o sm" data-fill="spesifikasi">Isi kerangka spesifikasi</button></div>
+  <label class="chk"><input type="checkbox" name="aktif" {{ 'checked' if p.aktif is not defined or p.aktif }}> Tampilkan di toko</label>
+  <div class="end"><a class="btn o" href="{{ url_for('dashboard') }}">Batal</a><button class="btn">Simpan</button></div>
+</form>
+{% endblock %}
