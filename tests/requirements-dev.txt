@@ -1,0 +1,2 @@
+playwright>=1.40
+# lalu jalankan: playwright install chromium
